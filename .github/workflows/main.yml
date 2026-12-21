@@ -1,0 +1,35 @@
+name: AirLink iOS Build
+
+on: workflow_dispatch: push: branches: - main
+
+jobs: build: runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Resolve packages
+        run: xcodebuild -resolvePackageDependencies -project AirLink.xcodeproj -scheme AirLink
+
+      - name: Build iOS Simulator app
+        run: |
+          xcodebuild \
+            -project AirLink.xcodeproj \
+            -scheme AirLink \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: AirLink-Simulator-Build
+          path: build/Build/Products/Debug-iphonesimulator/AirLink.app
