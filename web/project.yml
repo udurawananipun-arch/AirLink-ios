@@ -1,1 +1,33 @@
+name: AirLink
+
+options:
+  deploymentTarget:
+    iOS: "15.0"
+
+packages:
+  GCDWebServer:
+    url: https://github.com/yene/GCDWebServer
+    from: "3.5.7"
+
+targets:
+  AirLink:
+    type: application
+    platform: iOS
+
+    sources:
+      - path: AirLinkApp.swift
+      - path: ContentView.swift
+      - path: Web/index.html
+        buildPhase: resources
+
+    dependencies:
+      - package: GCDWebServer
+        product: GCDWebServers
+
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.airlink.transfer
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "AirLink uses local Wi-Fi to transfer files."
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
 
