@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AirLink</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+body{margin:0;background:#0b1220;color:#eef4ff}
+main{max-width:850px;margin:40px auto;padding:20px}
+header,.panel{background:#121e32;border:1px solid #263750;border-radius:18px;padding:22px;margin-bottom:18px}
+h1{margin:0 0 6px;font-size:32px}.muted{color:#a9bad2}
+input,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #3a506d}
+input{background:#0b1628;color:white}button{background:#3478f6;color:white;border:0;cursor:pointer}
+button:disabled{opacity:.5}.row{display:flex;gap:10px;flex-wrap:wrap}.row input{flex:1;min-width:180px}
+.drop{border:2px dashed #49617e;border-radius:16px;padding:32px;text-align:center}
+li{padding:10px 0;border-bottom:1px solid #263750;display:flex;justify-content:space-between;gap:10px}
+a{color:#8db7ff}.small{font-size:13px}
+</style>
+</head>
+<body><main>
+<header><h1>AirLink</h1><div class="muted">Local wireless file transfer</div></header>
+<section class="panel">
+<h2>Connect</h2>
+<div class="row"><input id="pin" placeholder="Enter 6-digit PIN" inputmode="numeric" maxlength="6"><button onclick="connect()">Connect</button></div>
+<p id="status" class="muted small">Enter the PIN shown in the iPhone app.</p>
+</section>
+<section class="panel">
+<h2>Send files to iPhone</h2>
+<div class="drop" id="drop">Drop files here or <input type="file" id="files" multiple></div>
+<p id="progress" class="muted small"></p>
+</section>
+<section class="panel">
+<h2>Files on iPhone</h2>
+<button onclick="refresh()">Refresh list</button>
+<ul id="list"></ul>
+</section>
+</main>
+<script>
+let connected=false, pin="";
+function api(path){return path+(path.includes("?")?"&":"?")+"pin="+encodeURIComponent(pin)}
+async function connect(){
+ pin=document.getElementById('pin').value.trim();
+ try{let r=await fetch(api('/api/files'));if(!r.ok)throw Error('PIN not accepted');
+ connected=true;document.getElementById('status').textContent='Connected to iPhone.';refresh();
+ }catch(e){document.getElementById('status').textContent='Connection failed. Check PIN and Wi-Fi.'}
+}
+async function upload(file){
+ if(!connected) return alert('Connect with PIN first.');
+ document.getElementById('progress').textContent='Uploading '+file.name+'…';
+ const r=await fetch(api('/api/upload')+'&name='+encodeURIComponent(file.name),{method:'POST',body:file});
+ if(!r.ok)throw Error('Upload failed');
+ document.getElementById('progress').textContent='Uploaded '+file.name;
+ await refresh();
+}
+document.getElementById('files').addEventListener('change',async e=>{
+ for(const f of e.target.files){try{await upload(f)}catch(err){document.getElementById('progress').textContent=err.message}}
+});
+const drop=document.getElementById('drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.style.borderColor='#8db7ff'});
+drop.addEventListener('dragleave',()=>drop.style.borderColor='#49617e');
+drop.addEventListener('drop',async e=>{e.preventDefault();for(const f of e.dataTransfer.files){try{await upload(f)}catch(err){document.getElementById('progress').textContent=err.message}}});
+async function refresh(){
+ if(!connected)return;
+ const r=await fetch(api('/api/files'));if(!r.ok)return;
+ const files=await r.json(), ul=document.getElementById('list');ul.innerHTML='';
+ for(const f of files){const li=document.createElement('li');const name=document.createElement('span');name.textContent=f.name;
+ const a=document.createElement('a');a.textContent='Download';a.href=api('/api/download')+'&name='+encodeURIComponent(f.name);
+ li.append(name,a);ul.append(li)}
+ if(!files.length)ul.innerHTML='<li class="muted">No uploaded files yet.</li>';
+}
+</script></body></html>
